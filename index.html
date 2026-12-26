@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nous nous marions</title>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Mulish:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ivoire:#fbf8f1;--beige:#efe6d5;--champagne:#e3d1ac;--or:#8c6d2f;--encre:#3d3529}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--ivoire);color:var(--encre);font:300 17px/1.8 Mulish,sans-serif;text-align:center}
+h1,h2{font-family:'Pinyon Script',cursive;font-weight:400;line-height:1.2;margin:.3em 0;color:var(--or)}
+h1{font-size:clamp(3.2rem,13vw,6.5rem)}h2{font-size:clamp(2.6rem,8vw,3.6rem)}
+section,header{padding:64px 20px}section>*,form{max-width:680px;margin-inline:auto}
+.alt{background:var(--beige)}
+.arche{width:min(340px,85vw);aspect-ratio:3/4;margin:0 auto;border-radius:999px 999px 0 0;border:1px solid var(--or);outline:1px solid var(--champagne);outline-offset:10px;background:var(--champagne) center/cover}
+.btn{display:inline-block;background:var(--or);color:#fff;border:0;padding:14px 30px;font:600 1rem Mulish,sans-serif;text-decoration:none;cursor:pointer;border-radius:2px;margin:8px}
+.btn.clair{background:none;color:var(--or);border:1px solid var(--or)}.btn:disabled{opacity:.5}
+#rebours{font-size:1.2rem}
+.galerie{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;max-width:900px}
+.galerie img,#contenu img{width:100%;border-radius:2px}
+blockquote{font-size:1.5rem;font-style:italic;margin:20px auto;border-block:1px solid var(--champagne);padding:24px 0}
+form{text-align:left}label{display:block;margin-top:12px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;padding:13px;font:inherit;font-size:16px;border:1px solid var(--champagne);background:#fff;color:inherit;border-radius:2px}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;vertical-align:middle;accent-color:var(--or)}
+fieldset{border:0;border-top:1px solid var(--champagne);margin:28px 0 0;padding:8px 0}legend{font-weight:600;padding-right:10px}
+#msg{text-align:center;font-weight:600;margin-top:16px}
+.voile{opacity:0;transition:opacity 1.2s}.voile.vu{opacity:1}
+@media(prefers-reduced-motion:reduce){.voile{opacity:1;transition:none}html{scroll-behavior:auto}}
+</style></head><body>
+<header><div class="arche" id="couverture"></div><h1 id="noms"></h1><h2>Nous nous marions !</h2>
+<p id="date"></p><p id="phrase"></p><p id="rebours"></p><a class="btn" href="#contenu">Découvrir notre invitation</a></header>
+<main id="contenu"></main>
+<section id="rsvp"><h2>Confirmez votre présence</h2>
+<form id="acces"><label>Votre code d’invitation<input id="code" required autocomplete="off"></label><button class="btn">Ouvrir mon invitation</button></form>
+<form id="f" hidden>
+<label>Serez-vous présent ?<select id="presence" required><option value="">Choisir</option><option>Oui</option><option>Non</option></select></label>
+<label>Vous êtes du côté<select id="famille" required><option value="">Choisir</option><option value="Mariée">de la mariée</option><option value="Marié">du marié</option></select></label>
+<label id="lnb">Nombre de personnes, vous inclus<input id="nb" type="number" min="1" value="1" required></label>
+<div id="personnes"></div>
+<label><input type="checkbox" required> Je confirme que ces informations sont exactes</label>
+<button class="btn" id="envoi">Confirmer ma présence</button></form>
+<p id="msg" role="status"></p></section>
+<script>
+// ===== À PERSONNALISER =====
+const C={
+ api:'https://script.google.com/macros/s/AKfycbxnmQds94yFKAlTwDrwdjR9utc9fLvoUTl0iv4PeNECyEJGHTjIG1SwzExuoKrh8HEk/exec', // URL de l'application web Apps Script (se termine par /exec)
+ noms:'Estelle & William', date:'2027-06-19T15:00:00',
+ phrase:'Deux chemins, une même route.', couverture:'https://github.com/zotpopare/Mariage/blob/main/DSC09778.jpg', // ex. 'photos/couverture.jpg'
+ couleurs:{}, // ex. {'--or':'#7d6230'}
+ sections:[ // titre, paragraphes, photos (facultatif, illustrations comprises)
+  {titre:'Les mariés',p:['Présentez-vous en quelques lignes.'],photos:[]},
+  {titre:'Notre histoire',p:['Notre rencontre…','La demande…']},
+  {titre:'Le déroulement',p:['15 h : cérémonie','17 h : vin d’honneur','19 h 30 : dîner et soirée']},
+  {titre:'Informations pratiques',p:['Cérémonie, 15 h : nom et adresse du lieu','Réception, 17 h : nom et adresse du lieu']},
+  {titre:'En images',p:[],photos:[]}],
+ verset:'« Elle excuse tout, elle croit tout, elle espère tout, elle supporte tout. »',
+ reference:'1 Corinthiens 13:7 (Louis Segond 1910)',
+ merciOui:'Merci ! Nous avons hâte de célébrer avec vous.', merciNon:'Merci de nous avoir répondu. Vous nous manquerez.'
+};
+// ===========================
+const $=s=>document.querySelector(s);
+const el=(t,txt,parent)=>{const e=document.createElement(t);if(txt)e.textContent=txt;parent.append(e);return e};
+for(const k in C.couleurs)document.documentElement.style.setProperty(k,C.couleurs[k]);
+$('#noms').textContent=C.noms;$('#phrase').textContent=C.phrase;
+if(C.couverture)$('#couverture').style.backgroundImage=`url("${C.couverture}")`;
+const jour=new Date(C.date);
+$('#date').textContent=jour.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const reste=Math.ceil((jour-Date.now())/864e5);
+if(reste>0)$('#rebours').textContent=`Plus que ${reste} jour${reste>1?'s':''}`;
+function section(titre){const s=el('section','',$('#contenu'));s.className='voile'+($('#contenu').children.length%2?' alt':'');el('h2',titre,s);return s}
+C.sections.forEach(d=>{const s=section(d.titre);d.p.forEach(t=>el('p',t,s));
+ if(d.photos?.length){const g=el('div','',s);g.className='galerie';d.photos.forEach(u=>{const i=el('img','',g);i.src=u;i.alt=d.titre;i.loading='lazy'})}});
+const v=section('Notre verset');el('blockquote',C.verset,v);el('p',C.reference,v);
+const obs=new IntersectionObserver(l=>l.forEach(x=>x.isIntersecting&&x.target.classList.add('vu')));
+document.querySelectorAll('.voile').forEach(s=>obs.observe(s));
+
+let code='',existe=false,max=5,saisies=[];
+const champs=[['nom','Nom',1],['prenom','Prénom',1],['email','E-mail','email'],['tel','Téléphone','tel'],['allergies','Allergies alimentaires'],['intolerances','Intolérances alimentaires'],['regime','Régime particulier']];
+function lire(){[...$('#personnes').children].forEach((b,i)=>{const o={};champs.forEach(([k])=>o[k]=b.querySelector(`[name=${k}]`).value.trim());if(b.querySelector('.aucune').checked)o.allergies=o.intolerances='Aucune';saisies[i]=o})}
+function dessiner(){
+ const oui=$('#presence').value!=='Non';$('#lnb').hidden=!oui;
+ const n=oui?Math.min(Math.max(+$('#nb').value||1,1),max):1;
+ const z=$('#personnes');z.textContent='';
+ for(let i=0;i<n;i++){const d=saisies[i]||{},b=el('fieldset','',z);el('legend',i?`Accompagnant ${i}`:'Vous',b);
+  champs.forEach(([k,t,type])=>{const l=el('label',t+(type===1?' *':''),b),x=el('input','',l);x.name=k;x.value=d[k]||'';x.maxLength=200;
+   if(type===1)x.required=true;else if(type){x.type=type}
+   if(k==='tel'){x.pattern='\\+?[0-9 .\\-]{8,20}';x.title='Au moins 8 chiffres, par exemple 06 12 34 56 78'}});
+  const l=el('label','',b),a=el('input','',l);a.type='checkbox';a.className='aucune';l.append(' Aucune allergie ni intolérance');
+  const bloquer=()=>['allergies','intolerances'].forEach(k=>{const x=b.querySelector(`[name=${k}]`);x.disabled=a.checked;if(a.checked)x.value=''});
+  a.checked=d.allergies==='Aucune';a.onchange=bloquer;bloquer();}
+}
+$('#presence').onchange=$('#nb').onchange=()=>{lire();dessiner()};
+async function appel(data){
+ if(!C.api)throw Error('Le formulaire n’est pas encore relié à Google Sheets.');
+ let r;try{r=await (await fetch(C.api,{method:'POST',body:JSON.stringify(data),signal:AbortSignal.timeout(30000)})).json()}
+ catch{throw Error('Connexion impossible. Vos réponses restent affichées : réessayez.')}
+ if(!r.ok)throw Error(r.erreur);return r}
+async function occuper(btn,fn){btn.disabled=true;$('#msg').textContent='Un instant…';
+ try{await fn()}catch(e){$('#msg').textContent=e.message}finally{btn.disabled=false}}
+$('#acces').onsubmit=e=>{e.preventDefault();occuper(e.target.querySelector('button'),async()=>{
+ code=$('#code').value.trim();const r=await appel({action:'chercher',code}),d=r.reponse;
+ existe=!!d;max=r.places;$('#nb').max=max;saisies=d?d.personnes:[r.contact];
+ $('#presence').value=d?d.presence:'';$('#famille').value=d?d.famille:r.contact.famille;$('#nb').value=saisies.length;
+ dessiner();$('#f').hidden=false;$('#acces').hidden=true;
+ $('#envoi').textContent=existe?'Modifier ma réponse':'Confirmer ma présence';
+ $('#msg').textContent=existe?'Vous avez déjà répondu. Vous pouvez modifier votre réponse.':''})};
+$('#f').onsubmit=e=>{e.preventDefault();lire();
+ if(existe&&!confirm('Remplacer votre réponse précédente ?'))return;
+ occuper($('#envoi'),async()=>{
+  await appel({action:'envoyer',code,modifier:existe,presence:$('#presence').value,famille:$('#famille').value,personnes:saisies.slice(0,$('#personnes').children.length)});
+  existe=true;$('#f').hidden=true;$('#acces').hidden=false;
+  $('#msg').textContent=$('#presence').value==='Oui'?C.merciOui:C.merciNon})};
+const lien=new URLSearchParams(location.search).get('code');
+if(lien){$('#code').value=lien;$('#acces').requestSubmit()}
+</script></body></html>
